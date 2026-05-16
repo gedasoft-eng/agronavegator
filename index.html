@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>🌾 AgroNavegador Pro | Gestão Rural Completa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: linear-gradient(145deg, #0a1f0c 0%, #020804 100%); }
+    .glass-card {
+      background: rgba(8, 18, 10, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(100, 255, 120, 0.4);
+      border-radius: 1.5rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+    .dashboard-card {
+      background: #0c1c10;
+      border-radius: 1rem;
+      padding: 1rem;
+      text-align: center;
+      border: 1px solid #5aac5e;
+      transition: transform 0.2s;
+    }
+    .dashboard-card:hover { transform: translateY(-3px); border-color: #8effa0; }
+    .dashboard-card h3 { color: #d0ffbc; font-weight: 600; }
+    .dashboard-card .number { font-size: 2rem; font-weight: 800; color: #f8ffd0; }
+    .dashboard-card .cost { color: #f9f0a8; font-weight: 500; }
+    .tab-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #2a6e2f;
+    }
+    .tab-button {
+      background: #102115;
+      border-radius: 14px 14px 0 0;
+      padding: 10px 20px;
+      font-weight: 600;
+      color: #c0ffc7;
+      transition: 0.2s;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      border: none;
+    }
+    .tab-button.active {
+      background: #1e3a24;
+      color: #f0ffc0;
+      border-top: 2px solid #9affb0;
+      box-shadow: 0 -4px 12px rgba(110,255,120,0.2);
+    }
+    .close-tab {
+      margin-left: 8px;
+      background: #2a4a30;
+      border-radius: 30px;
+      padding: 2px 8px;
+      font-size: 11px;
+      transition: 0.2s;
+    }
+    .close-tab:hover { background: #c73e3e; color: white; }
+    .content-pane { display: none; animation: fadeIn 0.2s ease; }
+    .content-pane.active-pane { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px);} to { opacity: 1; transform: translateY(0);} }
+    input, select {
+      background-color: #0c160e !important;
+      border: 1px solid #3a8540 !important;
+      color: white !important;
+      border-radius: 0.75rem !important;
+      padding: 0.6rem 0.75rem !important;
+    }
+    input:focus, select:focus {
+      border-color: #8effa0 !important;
+      box-shadow: 0 0 0 2px #8effa055 !important;
+      outline: none;
+    }
+    .btn-neon {
+      background: linear-gradient(95deg, #0e2c1a, #0b2214);
+      border: 1px solid #6eff8eaa;
+      transition: 0.2s;
+      font-weight: 600;
+    }
+    .btn-neon:hover {
+      background: linear-gradient(95deg, #1f4a2c, #163a20);
+      border-color: #aaffbb;
+      box-shadow: 0 0 12px #6eff8e66;
+      transform: scale(1.01);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #000000dd;
+      backdrop-filter: blur(8px);
+      color: #d0ffbc;
+      padding: 8px 20px;
+      border-radius: 40px;
+      font-size: 0.875rem;
+      z-index: 1000;
+      border: 1px solid #6eff8e;
+      pointer-events: none;
+    }
+    ::-webkit-scrollbar { height: 5px; width: 5px; }
+    ::-webkit-scrollbar-track { background: #0a1a0c; }
+    ::-webkit-scrollbar-thumb { background: #2f7a41; border-radius: 10px; }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+
+<div class="max-w-7xl mx-auto">
+  <!-- cabeçalho com ações -->
+  <div class="glass-card p-5 mb-6 flex flex-wrap justify-between items-center gap-3">
+    <div>
+      <h1 class="text-3xl font-extrabold text-lime-300 flex items-center gap-2"><i class="fas fa-layer-group"></i> AgroNavegador Pro</h1>
+      <p class="text-lime-100/80 text-sm">Abas dinâmicas • Custos • Backup/import • PDF com gráficos</p>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+      <button id="btnExportarJSON" class="bg-blue-800/70 hover:bg-blue-700 text-white px-4 py-2 rounded-full text-sm flex items-center gap-1 border border-blue-400"><i class="fas fa-download"></i> Backup</button>
+      <button id="btnImportarJSON" class="bg-purple-800/70 hover:bg-purple-700 text-white px-4 py-2 rounded-full text-sm flex items-center gap-1 border border-purple-400"><i class="fas fa-upload"></i> Restaurar</button>
+      <button id="btnRelatorioPDF" class="bg-emerald-800/70 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-sm flex items-center gap-1 border border-emerald-400"><i class="fas fa-file-pdf"></i> PDF</button>
+    </div>
+  </div>
+
+  <!-- cards resumo -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-5 mb-8">
+    <div class="dashboard-card"><i class="fas fa-fish text-cyan-300 text-2xl mb-1 block"></i><h3>Peixes</h3><div class="number" id="totalPeixes">0</div><div class="cost" id="custoPeixesResumo">R$ 0,00</div></div>
+    <div class="dashboard-card"><i class="fas fa-drumstick-bite text-amber-300 text-2xl mb-1"></i><h3>Frangos</h3><div class="number" id="totalFrangos">0</div><div class="cost" id="custoFrangosResumo">R$ 0,00</div></div>
+    <div class="dashboard-card"><i class="fas fa-hippo text-emerald-300 text-2xl mb-1"></i><h3>Gado</h3><div class="number" id="totalGado">0</div><div class="cost" id="custoGadoResumo">R$ 0,00</div></div>
+    <div class="dashboard-card"><i class="fas fa-seedling text-lime-300 text-2xl mb-1"></i><h3>Plantações</h3><div class="number" id="totalPlantacoes">0</div><div class="cost" id="custoPlantacoesResumo">R$ 0,00</div></div>
+  </div>
+
+  <!-- área de abas -->
+  <div class="glass-card p-3 rounded-t-2xl"><div id="tabContainer" class="tab-bar"></div></div>
+  <div id="panelsContainer" class="glass-card rounded-b-2xl p-5 mt-0 rounded-t-none" style="border-top: none;"></div>
+</div>
+
+<script>
+  // ======================== DADOS GLOBAIS ========================
+  let criacoes = [];
+  let plantacoes = [];
+  let activeTabId = "dashboard";
+  let charts = { animais: null, plantas: null };
+
+  // ======================== FUNÇÕES DE CÁLCULO ========================
+  function calcularCustoCriacao(c) {
+    const custoAnimais = c.quantidade * (c.custoUnitario || 0);
+    const custoRacao = c.quantidade * (c.racaoPorAnimal || 0) * (c.precoRacao || 0);
+    return custoAnimais + custoRacao;
+  }
+  function calcularCustoPlantacao(p) {
+    const totalPlantas = p.area * (p.plantasPorHa || 0);
+    const custoAdubo = totalPlantas * (p.aduboPorPlanta || 0) * (p.precoAdubo || 0);
+    const custoFixo = p.area * (p.custoFixoHa || 0);
+    return custoAdubo + custoFixo;
+  }
+
+  // ======================== PERSISTÊNCIA ========================
+  function salvarTudo() {
+    localStorage.setItem('agro_criacoes_v3', JSON.stringify(criacoes));
+    localStorage.setItem('agro_plantacoes_v3', JSON.stringify(plantacoes));
+  }
+  function carregarDados() {
+    const savedC = localStorage.getItem('agro_criacoes_v3');
+    const savedP = localStorage.getItem('agro_plantacoes_v3');
+    if(savedC) criacoes = JSON.parse(savedC);
+    if(savedP) plantacoes = JSON.parse(savedP);
+    if((!criacoes.length && !plantacoes.length)) {
+      criacoes = [
+        { id: "c100", tipo: "Peixes", nome: "Tanque Central", quantidade: 1250, estrutura: "Tanque", agua: "82%", custoUnitario: 2.5, racaoPorAnimal: 1.2, precoRacao: 3.8 },
+        { id: "c101", tipo: "Frangos", nome: "Aviário Norte", quantidade: 520, estrutura: "Aviário", agua: "-", custoUnitario: 4.2, racaoPorAnimal: 3.2, precoRacao: 2.3 },
+        { id: "c102", tipo: "Gado", nome: "Pasto 3", quantidade: 42, estrutura: "Pasto", agua: "-", custoUnitario: 1250, racaoPorAnimal: 850, precoRacao: 1.5 }
+      ];
+      plantacoes = [
+        { id: "p200", nome: "Milho Híbrido", area: 22.5, adubo: "NPK 20-20-20", pastagem: "Braquiária", plantasPorHa: 55000, aduboPorPlanta: 0.045, precoAdubo: 4.2, custoFixoHa: 850 },
+        { id: "p201", nome: "Soja Premium", area: 30.0, adubo: "OrganoMineral", pastagem: "Consórcio", plantasPorHa: 40000, aduboPorPlanta: 0.035, precoAdubo: 5.1, custoFixoHa: 720 }
+      ];
+    }
+    atualizarCardsResumo();
+    renderizarAbasEPaineis();
+  }
+
+  function atualizarCardsResumo() {
+    let peixesQ=0, frangosQ=0, gadoQ=0, custoPeixes=0, custoFrangos=0, custoGado=0, custoTotalPlant=0;
+    criacoes.forEach(c => {
+      const custo = calcularCustoCriacao(c);
+      if(c.tipo === "Peixes") { peixesQ+=c.quantidade; custoPeixes+=custo; }
+      else if(c.tipo === "Frangos") { frangosQ+=c.quantidade; custoFrangos+=custo; }
+      else if(c.tipo === "Gado") { gadoQ+=c.quantidade; custoGado+=custo; }
+    });
+    plantacoes.forEach(p => custoTotalPlant += calcularCustoPlantacao(p));
+    document.getElementById('totalPeixes').innerText = peixesQ;
+    document.getElementById('custoPeixesResumo').innerHTML = `R$ ${custoPeixes.toFixed(2)}`;
+    document.getElementById('totalFrangos').innerText = frangosQ;
+    document.getElementById('custoFrangosResumo').innerHTML = `R$ ${custoFrangos.toFixed(2)}`;
+    document.getElementById('totalGado').innerText = gadoQ;
+    document.getElementById('custoGadoResumo').innerHTML = `R$ ${custoGado.toFixed(2)}`;
+    document.getElementById('totalPlantacoes').innerText = plantacoes.length;
+    document.getElementById('custoPlantacoesResumo').innerHTML = `R$ ${custoTotalPlant.toFixed(2)}`;
+  }
+
+  // ======================== SISTEMA DE ABAS ========================
+  function renderizarAbasEPaineis() {
+    const tabContainer = document.getElementById('tabContainer');
+    const panelsContainer = document.getElementById('panelsContainer');
+    tabContainer.innerHTML = '';
+    panelsContainer.innerHTML = '';
+
+    // Dashboard
+    criarAbaNoDom('dashboard', '📊 Dashboard', true);
+    const dashPanel = document.createElement('div');
+    dashPanel.id = 'panel_dashboard';
+    dashPanel.className = 'content-pane';
+    dashPanel.innerHTML = `
+      <div class="space-y-6">
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="bg-black/40 p-4 rounded-2xl border border-lime-700/50"><canvas id="grafResumoAnimais" height="200" style="background:#0a130c; border-radius: 16px;"></canvas></div>
+          <div class="bg-black/40 p-4 rounded-2xl border border-lime-700/50"><canvas id="grafResumoPlant" height="200" style="background:#0a130c; border-radius: 16px;"></canvas></div>
+        </div>
+        <div class="text-center text-lime-200/90 text-sm bg-black/30 py-3 rounded-xl"><i class="fas fa-plus-circle"></i> Clique em "➕ Novo Item" para adicionar. Cada item vira uma aba. Use os botões de edição/exclusão dentro da aba.</div>
+      </div>
+    `;
+    panelsContainer.appendChild(dashPanel);
+
+    // abas criações
+    criacoes.forEach(c => {
+      const abaId = `criacao_${c.id}`;
+      criarAbaNoDom(abaId, `${c.tipo === 'Peixes'?'🐟':c.tipo==='Frangos'?'🐔':'🐄'} ${c.nome.substring(0,18)}`, false);
+      const panel = document.createElement('div');
+      panel.id = `panel_${abaId}`;
+      panel.className = 'content-pane';
+      panel.innerHTML = montarPainelCriacao(c);
+      panelsContainer.appendChild(panel);
+    });
+    // abas plantações
+    plantacoes.forEach(p => {
+      const abaId = `plantacao_${p.id}`;
+      criarAbaNoDom(abaId, `🌱 ${p.nome.substring(0,18)}`, false);
+      const panel = document.createElement('div');
+      panel.id = `panel_${abaId}`;
+      panel.className = 'content-pane';
+      panel.innerHTML = montarPainelPlantacao(p);
+      panelsContainer.appendChild(panel);
+    });
+    // Aba novo item
+    criarAbaNoDom('novo_item', '➕ Novo Item', false);
+    const newPanel = document.createElement('div');
+    newPanel.id = 'panel_novo_item';
+    newPanel.className = 'content-pane';
+    newPanel.innerHTML = `
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="bg-black/40 p-5 rounded-2xl border border-lime-700">
+          <h3 class="text-xl font-bold text-lime-200"><i class="fas fa-paw"></i> Nova Criação</h3>
+          <div class="space-y-3 mt-3">
+            <input type="text" id="novoNomeCriacao" placeholder="Nome do lote" class="w-full">
+            <select id="novoTipoCriacao" class="w-full"><option>Peixes</option><option>Frangos</option><option>Gado</option></select>
+            <input type="number" id="novaQuantidade" placeholder="Quantidade" class="w-full">
+            <input type="text" id="novaEstrutura" placeholder="Estrutura" class="w-full">
+            <div id="novoAguaBox" class="hidden"><label class="text-sm text-lime-200">💧 Água (%)</label><input type="range" id="novaAgua" min="0" max="100" value="80" class="w-full"><span id="novaAguaValor" class="text-white">80%</span></div>
+            <input type="number" step="0.01" id="novoCustoUnit" placeholder="Custo unitário (R$)" class="w-full">
+            <input type="number" step="0.1" id="novaRacao" placeholder="Ração/animal (kg)" class="w-full">
+            <input type="number" step="0.01" id="novoPrecoRacao" placeholder="Preço ração (R$/kg)" class="w-full">
+            <button onclick="adicionarNovaCriacao()" class="btn-neon w-full py-2 rounded-xl text-white">Criar + Aba</button>
+          </div>
+        </div>
+        <div class="bg-black/40 p-5 rounded-2xl border border-lime-700">
+          <h3 class="text-xl font-bold text-lime-200"><i class="fas fa-tractor"></i> Nova Plantação</h3>
+          <div class="space-y-3 mt-3">
+            <input type="text" id="novoNomePlant" placeholder="Cultura" class="w-full">
+            <input type="number" step="0.1" id="novaArea" placeholder="Área (ha)" class="w-full">
+            <input type="text" id="novoAdubo" placeholder="Adubo tipo" class="w-full">
+            <input type="text" id="novaPastagem" placeholder="Pastagem" class="w-full">
+            <input type="number" id="novoPlantasHa" placeholder="Plantas / hectare" class="w-full">
+            <input type="number" step="0.01" id="novoAduboPlanta" placeholder="Adubo por planta (kg)" class="w-full">
+            <input type="number" step="0.01" id="novoPrecoAdubo" placeholder="Preço adubo (R$/kg)" class="w-full">
+            <input type="number" step="0.01" id="novoCustoFixoHa" placeholder="Custo fixo (R$/ha)" class="w-full">
+            <button onclick="adicionarNovaPlantacao()" class="btn-neon w-full py-2 rounded-xl text-white">Criar + Aba</button>
+          </div>
+        </div>
+      </div>
+    `;
+    panelsContainer.appendChild(newPanel);
+
+    ativarAba(activeTabId);
+    setTimeout(() => desenharGraficosDashboard(), 100);
+  }
+
+  function criarAbaNoDom(id, titulo, isDashboard) {
+    const tabContainer = document.getElementById('tabContainer');
+    const btn = document.createElement('button');
+    btn.className = `tab-button ${activeTabId === id ? 'active' : ''}`;
+    btn.setAttribute('data-tab-id', id);
+    btn.innerHTML = `<span>${titulo}</span>`;
+    if(!isDashboard && id !== 'novo_item') {
+      const closeSpan = document.createElement('span');
+      closeSpan.className = 'close-tab ml-2';
+      closeSpan.innerHTML = '✕';
+      closeSpan.onclick = (e) => { e.stopPropagation(); excluirItemPorAbaId(id); };
+      btn.appendChild(closeSpan);
+    }
+    btn.onclick = () => ativarAba(id);
+    tabContainer.appendChild(btn);
+  }
+
+  function ativarAba(id) {
+    activeTabId = id;
+    document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.querySelector(`.tab-button[data-tab-id="${id}"]`);
+    if(activeBtn) activeBtn.classList.add('active');
+    document.querySelectorAll('.content-pane').forEach(pane => pane.classList.remove('active-pane'));
+    const activePanel = document.getElementById(`panel_${id}`);
+    if(activePanel) activePanel.classList.add('active-pane');
+    else if(id === 'dashboard') document.getElementById('panel_dashboard')?.classList.add('active-pane');
+    else if(id === 'novo_item') document.getElementById('panel_novo_item')?.classList.add('active-pane');
+  }
+
+  function excluirItemPorAbaId(abaId) {
+    if(abaId.startsWith('criacao_')) {
+      const realId = abaId.replace('criacao_', '');
+      if(confirm(`Excluir permanentemente "${criacoes.find(c=>c.id==realId)?.nome}"?`)) {
+        criacoes = criacoes.filter(c => c.id != realId);
+        salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba('dashboard'); showToast('🗑️ Lote removido');
+      }
+    } else if(abaId.startsWith('plantacao_')) {
+      const realId = abaId.replace('plantacao_', '');
+      if(confirm(`Remover plantação "${plantacoes.find(p=>p.id==realId)?.nome}"?`)) {
+        plantacoes = plantacoes.filter(p => p.id != realId);
+        salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba('dashboard'); showToast('🌾 Plantação excluída');
+      }
+    }
+  }
+
+  function duplicarCriacao(id) {
+    const original = criacoes.find(c => c.id == id);
+    if(!original) return;
+    const novoId = 'c'+Date.now()+Math.random().toString(36);
+    const copia = { ...original, id: novoId, nome: `${original.nome} (cópia)` };
+    criacoes.push(copia);
+    salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba(`criacao_${novoId}`); showToast(`📋 "${copia.nome}" duplicado`);
+  }
+
+  function duplicarPlantacao(id) {
+    const original = plantacoes.find(p => p.id == id);
+    if(!original) return;
+    const novoId = 'p'+Date.now()+Math.random().toString(36);
+    const copia = { ...original, id: novoId, nome: `${original.nome} (cópia)` };
+    plantacoes.push(copia);
+    salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba(`plantacao_${novoId}`); showToast(`📋 "${copia.nome}" duplicado`);
+  }
+
+  function montarPainelCriacao(c) {
+    return `
+      <div class="space-y-4">
+        <div class="flex justify-between items-center flex-wrap"><h2 class="text-2xl font-bold text-lime-200"><i class="fas fa-edit"></i> Editando: ${c.nome} (${c.tipo})</h2><button onclick="duplicarCriacao('${c.id}')" class="text-blue-300 hover:text-blue-100 text-sm bg-blue-900/30 px-3 py-1 rounded-full"><i class="fas fa-copy"></i> Duplicar</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black/30 p-4 rounded-xl">
+          <div><label class="text-sm text-lime-200">Nome</label><input type="text" id="editNome_${c.id}" value="${escapeHtml(c.nome)}" class="w-full"></div>
+          <div><label class="text-sm text-lime-200">Tipo</label><select id="editTipo_${c.id}" class="w-full" onchange="toggleAguaEdit('${c.id}')"><option ${c.tipo==='Peixes'?'selected':''}>Peixes</option><option ${c.tipo==='Frangos'?'selected':''}>Frangos</option><option ${c.tipo==='Gado'?'selected':''}>Gado</option></select></div>
+          <div><label class="text-sm text-lime-200">Quantidade</label><input type="number" id="editQuant_${c.id}" value="${c.quantidade}" class="w-full"></div>
+          <div><label class="text-sm text-lime-200">Estrutura</label><input type="text" id="editEstrutura_${c.id}" value="${escapeHtml(c.estrutura)}" class="w-full"></div>
+          <div id="editAguaDiv_${c.id}" class="${c.tipo !== 'Peixes' ? 'hidden' : ''}"><label>💧 Água (%)</label><input type="range" id="editAgua_${c.id}" min="0" max="100" value="${parseInt(c.agua)||80}" class="w-full"><span id="editAguaSpan_${c.id}" class="text-white">${parseInt(c.agua)||80}%</span></div>
+          <div><label class="text-sm text-lime-200">Custo unitário (R$)</label><input type="number" step="0.01" id="editCustoU_${c.id}" value="${c.custoUnitario||0}" class="w-full"></div>
+          <div><label class="text-sm text-lime-200">Ração/animal (kg)</label><input type="number" step="0.1" id="editRacao_${c.id}" value="${c.racaoPorAnimal||0}" class="w-full"></div>
+          <div><label class="text-sm text-lime-200">Preço ração (R$/kg)</label><input type="number" step="0.01" id="editPrecoR_${c.id}" value="${c.precoRacao||0}" class="w-full"></div>
+        </div>
+        <div class="flex gap-4"><button onclick="salvarEdicaoCriacao('${c.id}')" class="btn-neon px-6 py-2 rounded-xl text-white">💾 Salvar</button><button onclick="excluirItemPorAbaId('criacao_${c.id}')" class="bg-red-800/70 hover:bg-red-700 px-6 py-2 rounded-xl text-white">🗑️ Excluir lote</button></div>
+        <div class="bg-lime-900/30 p-3 rounded-xl border border-lime-500/50"><span class="text-lime-200 font-bold">Custo total atual: </span><span class="text-2xl text-amber-200">R$ ${calcularCustoCriacao(c).toFixed(2)}</span></div>
+      </div>
+    `;
+  }
+  function montarPainelPlantacao(p) {
+    return `
+      <div class="space-y-4">
+        <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-lime-200"><i class="fas fa-seedling"></i> Editando: ${p.nome}</h2><button onclick="duplicarPlantacao('${p.id}')" class="text-blue-300 hover:text-blue-100 text-sm bg-blue-900/30 px-3 py-1 rounded-full"><i class="fas fa-copy"></i> Duplicar</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black/30 p-4 rounded-xl">
+          <div><label>Nome</label><input id="editNomeP_${p.id}" value="${escapeHtml(p.nome)}" class="w-full"></div>
+          <div><label>Área (ha)</label><input type="number" step="0.1" id="editAreaP_${p.id}" value="${p.area}" class="w-full"></div>
+          <div><label>Adubo tipo</label><input id="editAduboP_${p.id}" value="${escapeHtml(p.adubo)}" class="w-full"></div>
+          <div><label>Pastagem</label><input id="editPastagemP_${p.id}" value="${escapeHtml(p.pastagem)}" class="w-full"></div>
+          <div><label>Plantas/ha</label><input type="number" id="editPlantasHa_${p.id}" value="${p.plantasPorHa||0}" class="w-full"></div>
+          <div><label>Adubo/planta (kg)</label><input type="number" step="0.01" id="editAduboPlanta_${p.id}" value="${p.aduboPorPlanta||0}" class="w-full"></div>
+          <div><label>Preço adubo (R$/kg)</label><input type="number" step="0.01" id="editPrecoAdubo_${p.id}" value="${p.precoAdubo||0}" class="w-full"></div>
+          <div><label>Custo fixo/ha</label><input type="number" step="0.01" id="editCustoFixo_${p.id}" value="${p.custoFixoHa||0}" class="w-full"></div>
+        </div>
+        <div class="flex gap-4"><button onclick="salvarEdicaoPlantacao('${p.id}')" class="btn-neon px-6 py-2 rounded-xl text-white">💾 Salvar</button><button onclick="excluirItemPorAbaId('plantacao_${p.id}')" class="bg-red-800/70 hover:bg-red-700 px-6 py-2 rounded-xl text-white">🗑️ Excluir plantação</button></div>
+        <div class="bg-lime-900/30 p-3 rounded-xl border border-lime-500/50"><span class="text-lime-200 font-bold">Custo total: </span><span class="text-2xl text-amber-200">R$ ${calcularCustoPlantacao(p).toFixed(2)}</span></div>
+      </div>
+    `;
+  }
+
+  window.toggleAguaEdit = (id) => {
+    const tipo = document.getElementById(`editTipo_${id}`).value;
+    const aguaDiv = document.getElementById(`editAguaDiv_${id}`);
+    if(aguaDiv) aguaDiv.classList.toggle('hidden', tipo !== 'Peixes');
+  };
+
+  function salvarEdicaoCriacao(id) {
+    const idx = criacoes.findIndex(c => c.id == id);
+    if(idx === -1) return;
+    const novoTipo = document.getElementById(`editTipo_${id}`).value;
+    let aguaVal = criacoes[idx].agua;
+    if(novoTipo === 'Peixes') aguaVal = document.getElementById(`editAgua_${id}`).value + '%';
+    else aguaVal = '-';
+    criacoes[idx] = {
+      ...criacoes[idx], tipo: novoTipo, nome: document.getElementById(`editNome_${id}`).value.trim(),
+      quantidade: parseInt(document.getElementById(`editQuant_${id}`).value),
+      estrutura: document.getElementById(`editEstrutura_${id}`).value, agua: aguaVal,
+      custoUnitario: parseFloat(document.getElementById(`editCustoU_${id}`).value)||0,
+      racaoPorAnimal: parseFloat(document.getElementById(`editRacao_${id}`).value)||0,
+      precoRacao: parseFloat(document.getElementById(`editPrecoR_${id}`).value)||0
+    };
+    salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba(`criacao_${id}`); showToast('✅ Salvo');
+  }
+  function salvarEdicaoPlantacao(id) {
+    const idx = plantacoes.findIndex(p => p.id == id);
+    if(idx===-1) return;
+    plantacoes[idx] = { ...plantacoes[idx], nome: document.getElementById(`editNomeP_${id}`).value.trim(),
+      area: parseFloat(document.getElementById(`editAreaP_${id}`).value),
+      adubo: document.getElementById(`editAduboP_${id}`).value.trim(), pastagem: document.getElementById(`editPastagemP_${id}`).value.trim(),
+      plantasPorHa: parseFloat(document.getElementById(`editPlantasHa_${id}`).value)||0,
+      aduboPorPlanta: parseFloat(document.getElementById(`editAduboPlanta_${id}`).value)||0,
+      precoAdubo: parseFloat(document.getElementById(`editPrecoAdubo_${id}`).value)||0,
+      custoFixoHa: parseFloat(document.getElementById(`editCustoFixo_${id}`).value)||0
+    };
+    salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba(`plantacao_${id}`); showToast('✅ Atualizado');
+  }
+
+  function adicionarNovaCriacao() {
+    const nome = document.getElementById('novoNomeCriacao').value.trim();
+    const tipo = document.getElementById('novoTipoCriacao').value;
+    const quantidade = parseInt(document.getElementById('novaQuantidade').value);
+    const estrutura = document.getElementById('novaEstrutura').value.trim();
+    if(!nome || !quantidade) { showToast('❌ Preencha nome e quantidade', true); return; }
+    const agua = tipo === 'Peixes' ? document.getElementById('novaAgua').value + '%' : '-';
+    const novoId = 'c'+Date.now()+Math.random().toString(36);
+    criacoes.push({ id: novoId, tipo, nome, quantidade, estrutura, agua,
+      custoUnitario: parseFloat(document.getElementById('novoCustoUnit').value)||0,
+      racaoPorAnimal: parseFloat(document.getElementById('novaRacao').value)||0,
+      precoRacao: parseFloat(document.getElementById('novoPrecoRacao').value)||0 });
+    salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba(`criacao_${novoId}`); showToast('✅ Nova criação adicionada');
+    document.getElementById('novoNomeCriacao').value = '';
+  }
+  function adicionarNovaPlantacao() {
+    const nome = document.getElementById('novoNomePlant').value.trim();
+    if(!nome) { showToast('❌ Nome da cultura obrigatório', true); return; }
+    const novoId = 'p'+Date.now()+Math.random().toString(36);
+    plantacoes.push({ id: novoId, nome, area: parseFloat(document.getElementById('novaArea').value)||0,
+      adubo: document.getElementById('novoAdubo').value.trim(), pastagem: document.getElementById('novaPastagem').value.trim(),
+      plantasPorHa: parseFloat(document.getElementById('novoPlantasHa').value)||0,
+      aduboPorPlanta: parseFloat(document.getElementById('novoAduboPlanta').value)||0,
+      precoAdubo: parseFloat(document.getElementById('novoPrecoAdubo').value)||0,
+      custoFixoHa: parseFloat(document.getElementById('novoCustoFixoHa').value)||0 });
+    salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba(`plantacao_${novoId}`); showToast('✅ Plantação criada');
+  }
+
+  function desenharGraficosDashboard() {
+    let custoPeixes=0, custoFrangos=0, custoGado=0;
+    criacoes.forEach(c => { const custo = calcularCustoCriacao(c); if(c.tipo==='Peixes') custoPeixes+=custo; else if(c.tipo==='Frangos') custoFrangos+=custo; else custoGado+=custo; });
+    const totalPlant = plantacoes.reduce((acc,p)=>acc+calcularCustoPlantacao(p),0);
+    const ctxBar = document.getElementById('grafResumoAnimais')?.getContext('2d');
+    const ctxPie = document.getElementById('grafResumoPlant')?.getContext('2d');
+    if(ctxBar) { if(charts.animais) charts.animais.destroy(); charts.animais = new Chart(ctxBar, { type:'bar', data:{ labels:['Peixes','Frangos','Gado'], datasets:[{ label:'Custo Total (R$)', data:[custoPeixes,custoFrangos,custoGado], backgroundColor:['#22c55e','#eab308','#60a5fa'], borderRadius: 10 }] }, options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:{ labels:{ color:'#ddffdd' } } } } }); }
+    if(ctxPie) { if(charts.plantas) charts.plantas.destroy(); charts.plantas = new Chart(ctxPie, { type:'pie', data:{ labels:['Custo Plantações'], datasets:[{ data:[totalPlant], backgroundColor:['#84cc16'], borderColor:'#14532d' }] }, options:{ plugins:{ legend:{ labels:{ color:'#f0ffc0' } } } } }); }
+  }
+
+  // ======================== BACKUP / IMPORT ========================
+  function exportarBackup() {
+    const dados = { criacoes, plantacoes, versao: "3.0" };
+    const blob = new Blob([JSON.stringify(dados, null, 2)], {type: "application/json"});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `agro_backup_${new Date().toISOString().slice(0,19)}.json`;
+    a.click();
+    showToast("📦 Backup exportado");
+  }
+  function importarBackup() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = e => {
+      const file = e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const dados = JSON.parse(ev.target.result);
+          if(dados.criacoes && dados.plantacoes) {
+            criacoes = dados.criacoes;
+            plantacoes = dados.plantacoes;
+            salvarTudo(); atualizarCardsResumo(); renderizarAbasEPaineis(); ativarAba('dashboard');
+            showToast("✅ Backup restaurado com sucesso");
+          } else throw new Error();
+        } catch(e) { showToast("❌ Arquivo inválido", true); }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
+  // ======================== PDF COM GRÁFICOS ========================
+  async function gerarRelatorioPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+    doc.setFontSize(18);
+    doc.setTextColor(40, 100, 40);
+    doc.text("RELATÓRIO GERENCIAL - AGROVISION", 20, 20);
+    doc.setFontSize(12);
+    doc.setTextColor(0,0,0);
+    let y = 35;
+    doc.text(`Data: ${new Date().toLocaleString()}`, 20, y);
+    y+=10;
+    let totalGeral = 0;
+    doc.text("🐄 Criações:", 20, y); y+=7;
+    criacoes.forEach(c => {
+      const custo = calcularCustoCriacao(c);
+      totalGeral += custo;
+      doc.text(`${c.nome} (${c.tipo}) - R$ ${custo.toFixed(2)}`, 25, y);
+      y+=6;
+      if(y>270) { doc.addPage(); y=20; }
+    });
+    y+=5;
+    doc.text("🌾 Plantações:", 20, y); y+=7;
+    plantacoes.forEach(p => {
+      const custo = calcularCustoPlantacao(p);
+      totalGeral += custo;
+      doc.text(`${p.nome} - R$ ${custo.toFixed(2)}`, 25, y);
+      y+=6;
+    });
+    y+=10;
+    doc.setFontSize(14);
+    doc.text(`💰 TOTAL GERAL: R$ ${totalGeral.toFixed(2)}`, 20, y);
+    // Capturar gráficos do dashboard
+    const canvasBar = document.getElementById('grafResumoAnimais');
+    const canvasPie = document.getElementById('grafResumoPlant');
+    if(canvasBar && canvasPie) {
+      try {
+        const imgBar = await html2canvas(canvasBar, { scale: 2, backgroundColor: '#0a130c' });
+        const imgPie = await html2canvas(canvasPie, { scale: 2, backgroundColor: '#0a130c' });
+        doc.addPage();
+        doc.text("📊 Gráficos de Custos", 20, 20);
+        doc.addImage(imgBar.toDataURL('image/png'), 'PNG', 15, 30, 80, 60);
+        doc.addImage(imgPie.toDataURL('image/png'), 'PNG', 105, 30, 80, 60);
+      } catch(e) { console.warn("Erro ao capturar gráficos"); }
+    }
+    doc.save(`relatorio_agro_${new Date().toISOString().slice(0,19)}.pdf`);
+    showToast("📄 PDF com gráficos gerado!");
+  }
+
+  function showToast(msg, isError=false) {
+    const toast = document.createElement('div');
+    toast.className = `toast ${isError ? 'border-red-400 text-red-200' : 'border-lime-500 text-lime-200'}`;
+    toast.innerText = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2500);
+  }
+  function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+  // eventos e inicialização
+  window.onload = () => {
+    carregarDados();
+    document.getElementById('btnRelatorioPDF').onclick = gerarRelatorioPDF;
+    document.getElementById('btnExportarJSON').onclick = exportarBackup;
+    document.getElementById('btnImportarJSON').onclick = importarBackup;
+    setInterval(() => {
+      const tipoSelect = document.getElementById('novoTipoCriacao');
+      const aguaBox = document.getElementById('novoAguaBox');
+      const rangeAgua = document.getElementById('novaAgua');
+      const spanAgua = document.getElementById('novaAguaValor');
+      if(tipoSelect && aguaBox) {
+        tipoSelect.onchange = () => aguaBox.classList.toggle('hidden', tipoSelect.value !== 'Peixes');
+        if(rangeAgua) rangeAgua.oninput = () => spanAgua.innerText = rangeAgua.value+'%';
+      }
+    }, 100);
+  };
+  window.adicionarNovaCriacao = adicionarNovaCriacao;
+  window.adicionarNovaPlantacao = adicionarNovaPlantacao;
+  window.salvarEdicaoCriacao = salvarEdicaoCriacao;
+  window.salvarEdicaoPlantacao = salvarEdicaoPlantacao;
+  window.excluirItemPorAbaId = excluirItemPorAbaId;
+  window.duplicarCriacao = duplicarCriacao;
+  window.duplicarPlantacao = duplicarPlantacao;
+  window.gerarRelatorioPDF = gerarRelatorioPDF;
+</script>
+</body>
+</html>
